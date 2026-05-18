@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Player – VideoStream</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Video.js (open source player, works on all browsers) -->
+  <link href="https://vjs.zencdn.net/8.6.1/video-js.css" rel="stylesheet" />
+  <script src="https://vjs.zencdn.net/8.6.1/video.min.js"></script>
+</head>
+<body class="player-page">
+  <nav>
+    <a href="/index.html">← Back</a>
+    <span id="video-title"></span>
+  </nav>
+
+  <div class="player-wrap">
+    <video
+      id="my-video"
+      class="video-js vjs-big-play-centered vjs-theme-fantasy"
+      controls
+      preload="auto"
+      width="900"
+      height="500"
+    ></video>
+  </div>
+
+  <script>
+    // Auth check
+    fetch('/api/me').then(r => r.json()).then(data => {
+      if (!data.username) window.location.href = '/login.html';
+    });
+
+    // Get video name from URL
+    const params = new URLSearchParams(window.location.search);
+    const video = params.get('video');
+    document.getElementById('video-title').textContent = video?.replace('.mp4', '');
+
+    // Init Video.js player
+    const player = videojs('my-video', {
+      fluid: true,
+      playbackRates: [0.5, 1, 1.25, 1.5, 2],
+    });
+
+    player.src({ src: `/video/${encodeURIComponent(video)}`, type: 'video/mp4' });
+    player.play();
+
+    // Save to cache when video starts playing
+    player.on('play', () => {
+      fetch('/api/cache', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ video })
+      });
+    });
+  </script>
+</body>
+</html>

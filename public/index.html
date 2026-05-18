@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VideoStream – Library</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <nav>
+    <span>📽️ VideoStream</span>
+    <div>
+      <span id="nav-user"></span>
+      <button onclick="logout()">Logout</button>
+    </div>
+  </nav>
+
+  <main>
+    <!-- Recently Watched -->
+    <section id="recent-section" style="display:none">
+      <h2>🕐 Recently Watched</h2>
+      <div class="video-grid" id="recent-grid"></div>
+    </section>
+
+    <!-- All Videos -->
+    <section>
+      <h2>🎬 All Videos</h2>
+      <div class="video-grid" id="all-grid"></div>
+    </section>
+  </main>
+
+  <script>
+    // Auth check
+    fetch('/api/me').then(r => r.json()).then(data => {
+      if (!data.username) return window.location.href = '/login.html';
+      document.getElementById('nav-user').textContent = `👤 ${data.username}`;
+    });
+
+    // Load all videos
+    fetch('/api/videos').then(r => r.json()).then(videos => {
+      const grid = document.getElementById('all-grid');
+      videos.forEach(v => grid.appendChild(makeCard(v)));
+    });
+
+    // Load cache (recently watched)
+    fetch('/api/cache').then(r => r.json()).then(cache => {
+      if (cache.length === 0) return;
+      document.getElementById('recent-section').style.display = 'block';
+      const grid = document.getElementById('recent-grid');
+      cache.forEach(v => grid.appendChild(makeCard(v)));
+    });
+
+    function makeCard(filename) {
+      const div = document.createElement('div');
+      div.className = 'card';
+      div.innerHTML = `
+        <div class="thumb">▶</div>
+        <p>${filename.replace('.mp4', '')}</p>
+      `;
+      div.onclick = () => {
+        window.location.href = `/player.html?video=${encodeURIComponent(filename)}`;
+      };
+      return div;
+    }
+
+    async function logout() {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/login.html';
+    }
+  </script>
+</body>
+</html>
